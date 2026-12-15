@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e1b4b">
+<title>CDR Viewer</title>
+<style>
+:root{--bg:#eef2f7;--card:#ffffff;--fg:#0f172a;--mut:#64748b;--acc:#7c3aed;--bd:#dbe2ec;--sh:0 8px 28px rgba(15,23,42,.16);box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#162033;--fg:#e8edf5;--mut:#93a1b5;--acc:#a78bfa;--bd:#27344b;--sh:0 8px 28px rgba(0,0,0,.5);color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.top{display:flex;align-items:center;gap:12px;padding:10px 14px;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.25);z-index:3}
+.logo{width:38px;height:38px;flex:none}
+.tt{flex:1;min-width:0;display:flex;flex-direction:column}
+.tt b{font-size:17px;letter-spacing:.2px}
+.tt span{font-size:12px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;cursor:pointer}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#stage{flex:1;position:relative;overflow:hidden;touch-action:none}
+#chips{position:absolute;top:10px;inset-inline:10px;display:flex;gap:8px;pointer-events:none;z-index:2}
+.chip{flex:1;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 12px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:2px}
+.chip small{font-size:11px;color:var(--mut)}
+.chip div{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.chip div u{font-size:12px;font-weight:500;text-decoration:none;color:var(--mut);margin-inline-start:4px}
+.chip em{font-style:normal;font-size:10.5px;color:var(--acc);font-weight:600}
+#empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:28px;pointer-events:none;background:var(--bg);z-index:1}
+#empty svg.ill{width:150px;height:150px}
+#empty b{font-size:20px}
+#empty span{color:var(--mut);font-size:13.5px;line-height:1.7;max-width:300px}
+.cta{pointer-events:auto;background:linear-gradient(135deg,#7c3aed,#8b5cf6);color:#fff;padding:13px 30px;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(124,58,237,.35)}
+.ghost{pointer-events:auto;background:none;border:0;color:var(--acc);font:inherit;font-size:14px;padding:8px;cursor:pointer}
+#bar{display:flex;justify-content:space-around;gap:2px;margin:8px 12px calc(10px + env(safe-area-inset-bottom,0px));padding:6px;background:var(--card);border:1px solid var(--bd);border-radius:20px;box-shadow:var(--sh);z-index:3}
+.tb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border:0;border-radius:14px;background:none;color:var(--mut);font:inherit;font-size:11px;cursor:pointer}
+.tb:active{background:var(--bg)}
+.tb.on{color:var(--acc)}
+.tb.main{color:#fff;background:linear-gradient(135deg,#7c3aed,#8b5cf6)}
+input[type=file]{display:none}
+#pop{position:fixed;inset-inline-start:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:6px;z-index:5;display:flex;flex-direction:column;min-width:170px}
+#pop button{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--fg);font:inherit;font-size:15px;padding:12px 14px;border-radius:12px;cursor:pointer}
+#pop button:active{background:var(--bg)}
+.ov{position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.ov.mid{align-items:center}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:var(--sh);max-height:75%;overflow:auto}
+.dlg{background:var(--card);width:min(86%,340px);border-radius:22px;padding:22px;text-align:center;box-shadow:var(--sh)}
+.dlg b{font-size:18px}.dlg p{color:var(--mut);margin:8px 0 18px;font-size:14px}
+.dlg .bt{display:flex;gap:10px}
+.btn{flex:1;border:0;border-radius:14px;padding:13px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;background:var(--bg);color:var(--fg)}
+.btn.red{background:#dc2626;color:#fff}
+.sheet h3{margin:0 0 10px;font-size:17px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.row span{color:var(--mut)}
+.txt{font-size:12.5px;color:var(--mut);line-height:1.8;word-break:break-word;direction:ltr;text-align:left}
+
+#stage{background:var(--bg)}
+#pager{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:4px 8px;box-shadow:var(--sh);z-index:2}
+#pager button{border:0;background:none;color:var(--fg);font-size:20px;width:36px;height:36px;border-radius:10px;cursor:pointer}
+#pager span{font-size:13px;color:var(--mut);min-width:48px;text-align:center}
+#busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,.45);color:#fff;font-size:16px;z-index:4}
+
+#stage{background:#d9dde5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #stage{background:#1a2233}}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#selg{pointer-events:none}
+#selg .hl{fill:rgba(124,58,237,.14);stroke:#7c3aed;stroke-width:2.5px;vector-effect:non-scaling-stroke}
+#sbar{position:absolute;left:12px;bottom:10px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;font-size:11px;color:var(--fg);pointer-events:none;z-index:2;direction:rtl;text-shadow:0 0 4px var(--bg),0 0 4px var(--bg)}
+#sbar i{display:block;height:7px;border:2px solid var(--fg);border-top:0;min-width:10px}
+#selcard{position:absolute;inset-inline:12px;bottom:36px;background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:10px 14px 12px;z-index:3;font-size:14px}
+#selcard .ti{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
+#selcard .ti button{border:0;background:var(--bg);color:var(--fg);width:28px;height:28px;border-radius:9px;font-size:15px;cursor:pointer}
+#selcard .g{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+#selcard .g div{display:flex;flex-direction:column}
+#selcard small{color:var(--mut);font-size:11px}
+#selcard b{font-variant-numeric:tabular-nums;font-size:16px}
+#selcard .sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--bd);vertical-align:-2px;margin-inline-end:6px}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CDR Viewer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>@supports (height:100dvh){html,body{height:100dvh}}</style>
+</head>
+<body>
+<header class="top">
+  <svg class="logo" viewBox="0 0 48 48"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4338ca"/></linearGradient></defs><rect width="48" height="48" rx="12" fill="url(#lg)"/><rect x="12" y="8" width="24" height="31" rx="4" fill="#fff"/><path d="M17 31C17 18 31 18 31 31" fill="none" stroke="#4f46e5" stroke-width="2.6" stroke-linecap="round"/><rect x="15.2" y="29.2" width="3.6" height="3.6" fill="#7c3aed"/><rect x="29.2" y="29.2" width="3.6" height="3.6" fill="#7c3aed"/></svg>
+  <div class="tt"><b dir="ltr" style="text-align:right">CDR Viewer</b><span id="info">اختر ملف كوريل للعرض</span></div>
+  <button class="ib" id="det" aria-label="تفاصيل الملف"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>
+</header>
+<div id="stage">
+  <svg id="view" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" hidden></svg>
+  <svg id="ov" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div id="pager" hidden><button id="prev">&#9654;</button><span id="pn"></span><button id="next">&#9664;</button></div>
+  <div id="sbar" hidden><i id="sbi"></i><span id="sbt"></span></div>
+  <div id="selcard" hidden></div>
+  <div id="busy" hidden>جارٍ قراءة الملف...</div>
+  <div id="empty">
+    <svg class="ill" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="rgba(139,92,246,.12)"/><rect x="34" y="22" width="52" height="68" rx="8" fill="#fff" stroke="#8b5cf6" stroke-width="3"/><path d="M46 74C46 48 74 48 74 74" fill="none" stroke="#4f46e5" stroke-width="4.5" stroke-linecap="round"/><rect x="41" y="69" width="10" height="10" fill="#7c3aed"/><rect x="69" y="69" width="10" height="10" fill="#7c3aed"/></svg>
+    <b>افتح ملف .cdr لعرضه</b>
+    <span>اسحب بإصبع للتحريك، وبإصبعين للتكبير والتصغير. اضغط على أي عنصر لمعرفة مقاسه، أو استخدم زر القياس بين نقطتين</span>
+    <label class="cta" for="f">فتح ملف</label>
+    <button class="ghost" id="demo">تجربة بنموذج جاهز</button>
+  </div>
+</div>
+<nav id="bar">
+  <label class="tb main" for="f"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>فتح</label>
+  <button class="tb" id="fit"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>ملاءمة</button>
+  <button class="tb" id="mea"><svg class="i" viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg>قياس</button>
+  <button class="tb" id="exp"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg>تصدير</button>
+</nav>
+<div id="pop" hidden>
+  <button id="png"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></svg>حفظ كصورة PNG</button>
+  <button id="pdf"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 14h6M9 17h4"/></svg>حفظ كملف PDF</button>
+  <button id="svg"><svg class="i" viewBox="0 0 24 24"><path d="M5 18C9 18 8 6 12 6s3 12 7 12"/><circle cx="5" cy="18" r="1.5"/><circle cx="19" cy="18" r="1.5"/></svg>حفظ كملف SVG</button>
+</div>
+<div class="ov" id="sheet" hidden><div class="sheet"><h3>تفاصيل الملف</h3><div id="sbody"></div><div style="height:12px"></div><button class="btn" id="sclose" style="width:100%">إغلاق</button></div></div>
+<div class="ov mid" id="dlg" hidden><div class="dlg"><b>الخروج من التطبيق؟</b><p dir="rtl">هل تريد إغلاق CDR Viewer؟</p><div class="bt"><button class="btn" id="no">البقاء</button><button class="btn red" id="yes">خروج</button></div></div></div>
+<div class="ov mid" id="upd" hidden><div class="dlg"><b>يتوفر تحديث جديد</b><p id="updn"></p><div class="bt"><button class="btn" id="updno">لاحقاً</button><button class="btn" id="updgo" style="background:var(--acc);color:#fff">تحديث</button></div></div></div>
+<input id="f" type="file">
+<script src="cdr.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var NS='http://www.w3.org/2000/svg',XH='<?xml version="1.0" encoding="UTF-8"?>\n';
+var D=null,cur=0,V={s:1,tx:0,ty:0,f:1},mod=null,stage=$('stage'),view=$('view'),ov=$('ov');
+var art=null,selG=null,nodes=null,mode='sel',pts=[],CM=2.54/72,lw=0,lh=0;
+function mk(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e}
+function msg(t){$('info').textContent=t}
+function busy(b){$('busy').hidden=!b}
+function fmt(v){return v.toFixed(1)}
+function f2(v){return v.toFixed(2)}
+/* ---------- WASM reader ---------- */
+function withMod(cb){
+  if(mod)return cb(mod);
+  if(typeof CdrModule!=='function'){busy(false);msg('تعذّر تحميل مكتبة القراءة');return}
+  CdrModule().then(function(M){mod=M;cb(M)},function(){busy(false);msg('تعذّر تشغيل مكتبة القراءة')})
+}
+function convert(buf,done){
+  withMod(function(M){
+    var u8=new Uint8Array(buf),p=M._cdr_alloc(u8.length);
+    M.HEAPU8.set(u8,p);
+    var r=M.UTF8ToString(M._cdr_to_svg(p,u8.length));
+    M._cdr_free(p);done(r)
+  })
+}
+function norm(svg){
+  var m=/viewBox="\s*([\d.\-]+)\s+([\d.\-]+)\s+([\d.\-]+)\s+([\d.\-]+)\s*"/.exec(svg);
+  if(!m)return null;
+  var w=parseFloat(m[3]),h=parseFloat(m[4]);
+  if(!(w>0&&h>0))return null;
+  var s=svg.replace(/(<(?:svg:)?svg\b[^>]*?)\swidth="[^"]*"/,'$1 width="'+w+'"').replace(/(<(?:svg:)?svg\b[^>]*?)\sheight="[^"]*"/,'$1 height="'+h+'"');
+  return{svg:s,w:w,h:h,bb:undefined}
+}
+
+/* ---------- show ---------- */
+function openBuffer(buf,name){
+  busy(true);
+  setTimeout(function(){
+    convert(buf,function(r){
+      busy(false);
+      if(r.indexOf('ERR:')===0){
+        msg(r==='ERR:unsupported'?'هذا الملف ليس بصيغة CDR مدعومة':'تعذّرت قراءة الملف ('+r.slice(4)+')');return}
+      var pages=r.split('\x01').map(norm).filter(function(p){return p});
+      if(!pages.length){msg('لم أجد صفحات في الملف');return}
+      show(pages,name)
+    })
+  },40)
+}
+function show(pages,name){
+  D={name:name.replace(/\.[^.]*$/,'')||'drawing',pages:pages};
+  cur=0;mode='sel';$('mea').classList.remove('on');$('empty').style.display='none';render()
+}
+function sanitize(root){
+  var bad=root.querySelectorAll('script,foreignObject,iframe,object,embed,a');
+  for(var i=0;i<bad.length;i++)if(bad[i].parentNode)bad[i].parentNode.removeChild(bad[i]);
+  var all=root.getElementsByTagName('*');
+  for(var j=0;j<all.length;j++){var at=all[j].attributes;for(var k=at.length-1;k>=0;k--)if(/^on/i.test(at[k].name))all[j].removeAttribute(at[k].name)}
+}
+function build(pg){
+  var doc=new DOMParser().parseFromString(XH+pg.svg,'image/svg+xml');
+  if(doc.getElementsByTagName('parsererror').length)return false;
+  var root=doc.documentElement;sanitize(root);
+  view.textContent='';view.removeAttribute('hidden');
+  view.appendChild(mk('rect',{x:0,y:0,width:pg.w,height:pg.h,fill:'#ffffff'}));
+  art=mk('g',{id:'art'});
+  Array.prototype.slice.call(root.childNodes).forEach(function(n){art.appendChild(document.importNode(n,true))});
+  view.appendChild(art);
+  selG=mk('g',{id:'selg'});view.appendChild(selG);
+  V.tx=0;V.ty=0;V.s=1;apply();
+  pg.bb=null;
+  try{var b=art.getBBox();if(isFinite(b.width)&&isFinite(b.height)&&(b.width>0||b.height>0))pg.bb={x:b.x,y:b.y,w:b.width,h:b.height}}catch(e){}
+  nodes=null;return true
+}
+function render(){
+  var pg=D.pages[cur];
+  if(!build(pg)){msg('تعذّر عرض الصفحة');return}
+  pts=[];drawOv();hideCard();
+  msg(D.name+(D.pages.length>1?' — صفحة '+(cur+1):''));
+  var multi=D.pages.length>1;$('pager').hidden=!multi;
+  if(multi)$('pn').textContent=(cur+1)+' / '+D.pages.length;
+  $('sbar').hidden=false;
+  fit()
+}
+function apply(){
+  var w=stage.clientWidth,h=stage.clientHeight;
+  view.setAttribute('viewBox',(-V.tx/V.s)+' '+(-V.ty/V.s)+' '+(w/V.s)+' '+(h/V.s));
+  drawOv();scaleBar()
+}
+function fit(){
+  if(!D)return;
+  var pg=D.pages[cur],b=pg.bb||{x:0,y:0,w:pg.w,h:pg.h},w=stage.clientWidth,h=stage.clientHeight,pad=24;
+  V.s=Math.min((w-pad*2)/b.w,(h-pad*2-30)/b.h);V.f=V.s;
+  V.tx=(w-b.w*V.s)/2-b.x*V.s;V.ty=(h-b.h*V.s)/2-b.y*V.s;
+  lw=w;lh=h;apply()
+}
+function zoomAt(k,px,py){var ns=Math.min(Math.max(V.s*k,V.f*0.2),V.f*300);k=ns/V.s;V.tx=px-(px-V.tx)*k;V.ty=py-(py-V.ty)*k;V.s=ns}
+function scaleBar(){
+  var target=90/V.s*CM,steps=[0.1,0.2,0.5,1,2,5,10,20,50,100,200,500,1000],n=steps[0];
+  for(var i=0;i<steps.length;i++)if(steps[i]<=target)n=steps[i];
+  $('sbi').style.width=(n/CM*V.s)+'px';
+  $('sbt').textContent=n>=100?(n/100)+' م':n+' سم'
+}
+
+/* ---------- selection & measuring ---------- */
+function card(title,rows){
+  var c=$('selcard');c.textContent='';
+  var t=document.createElement('div');t.className='ti';
+  var s=document.createElement('span');s.textContent=title;
+  var x=document.createElement('button');x.textContent='✕';
+  x.onclick=function(){if(mode==='mea'){pts=[];drawOv()}clearSel();hideCard()};
+  t.appendChild(s);t.appendChild(x);c.appendChild(t);
+  var g=document.createElement('div');g.className='g';
+  rows.forEach(function(r){
+    var d=document.createElement('div'),sm=document.createElement('small'),b=document.createElement('b');
+    sm.textContent=r[0];
+    if(r[2]){var sw=document.createElement('span');sw.className='sw';sw.style.background=r[2];b.appendChild(sw)}
+    b.appendChild(document.createTextNode(r[1]));
+    d.appendChild(sm);d.appendChild(b);g.appendChild(d)});
+  c.appendChild(g);c.hidden=false
+}
+function hideCard(){$('selcard').hidden=true}
+function clearSel(){if(selG)selG.textContent=''}
+function hex(c){
+  var m=/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\s*\)/.exec(c||'');
+  if(!m)return null;if(m[4]!==undefined&&parseFloat(m[4])===0)return null;
+  return '#'+[1,2,3].map(function(i){return('0'+(+m[i]).toString(16)).slice(-2)}).join('').toUpperCase()
+}
+function pick(cx,cy){
+  var r=stage.getBoundingClientRect(),x=(cx-r.left-V.tx)/V.s,y=(cy-r.top-V.ty)/V.s,tol=16/V.s,best=null,bd=1e18,ba=1e18;
+  var els=art.querySelectorAll('path,image,text,rect,ellipse,circle,polygon,polyline,line'),pt=view.createSVGPoint();
+  pt.x=x;pt.y=y;
+  for(var i=0;i<els.length;i++){
+    var el=els[i],bb;
+    try{bb=el.getBBox()}catch(e){continue}
+    if(x<bb.x-tol||x>bb.x+bb.width+tol||y<bb.y-tol||y>bb.y+bb.height+tol)continue;
+    var d=1e18,plain=!(el.closest&&el.closest('[transform]'));
+    if(el.localName==='path'&&plain){
+      try{
+        if(getComputedStyle(el).fill!=='none'&&el.isPointInFill(pt))d=tol*0.45;
+        var L=el.getTotalLength(),n=Math.min(2500,Math.max(8,Math.ceil(L*V.s/3)));
+        for(var k=0;k<=n;k++){var q=el.getPointAtLength(L*k/n),dd=Math.hypot(q.x-x,q.y-y);if(dd<d)d=dd}
+      }catch(e){}
+    }else{
+      var inside=x>=bb.x&&x<=bb.x+bb.width&&y>=bb.y&&y<=bb.y+bb.height;
+      d=inside?tol*0.45:1e18
+    }
+    if(d<=tol){
+      var area=bb.width*bb.height;
+      if(d<bd-1e-9||(Math.abs(d-bd)<=1e-9&&area<ba)){best=el;bd=d;ba=area}
+    }
+  }
+  return best
+}
+function select(el){
+  clearSel();
+  var M=null,bb;
+  try{M=art.getScreenCTM().inverse().multiply(el.getScreenCTM())}catch(e){}
+  try{bb=el.getBBox()}catch(e){return}
+  var hl=el.localName==='path'?mk('path',{d:el.getAttribute('d')}):mk('rect',{x:bb.x,y:bb.y,width:bb.width,height:bb.height});
+  hl.setAttribute('class','hl');
+  if(M)hl.setAttribute('transform','matrix('+[M.a,M.b,M.c,M.d,M.e,M.f].join(' ')+')');
+  selG.appendChild(hl);
+  var sx=M?Math.hypot(M.a,M.b):1,sy=M?Math.hypot(M.c,M.d):1,sc=Math.sqrt(sx*sy);
+  var rows=[['العرض',fmt(bb.width*sx*CM)+' سم'],['الطول',fmt(bb.height*sy*CM)+' سم']];
+  if(el.localName==='path'){
+    try{
+      var len=el.getTotalLength()*sc*CM,closed=/[zZ]\s*$/.test(el.getAttribute('d')||'');
+      rows.push([closed?'طول المحيط':'طول المسار',fmt(len)+' سم'])
+    }catch(e){}
+  }
+  var cs=getComputedStyle(el),fc=cs.fill==='none'?null:hex(cs.fill),sk=cs.stroke==='none'?null:hex(cs.stroke);
+  if(fc)rows.push(['لون التعبئة',fc,fc]);
+  if(sk)rows.push(['لون الخط',sk,sk]);
+  card('عنصر محدّد',rows)
+}
+function parsePath(d,out){
+  var re=/([MLCQAZmlcqaz])|(-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)/g,m,cmd='',a=[],need={M:2,L:2,C:6,Q:4,A:7,Z:0};
+  while((m=re.exec(d))){
+    if(m[1]){
+      if(m[1]!==m[1].toUpperCase())return;
+      cmd=m[1];a=[];continue}
+    a.push(parseFloat(m[2]));
+    var n=need[cmd];
+    if(n&&a.length===n){out.push(a[n-2],a[n-1]);a=[]}
+  }
+}
+function buildNodes(){
+  var out=[],ps=art.querySelectorAll('path');
+  for(var i=0;i<ps.length&&out.length<400000;i++){
+    if(ps[i].closest&&ps[i].closest('[transform]'))continue;
+    parsePath(ps[i].getAttribute('d')||'',out)
+  }
+  nodes=out
+}
+function snap(x,y){
+  if(!nodes)buildNodes();
+  var r=18/V.s,best=r*r,bx=0,by=0,f=false;
+  for(var i=0;i<nodes.length;i+=2){
+    var dx=nodes[i]-x,dy=nodes[i+1]-y,dd=dx*dx+dy*dy;
+    if(dd<best){best=dd;bx=nodes[i];by=nodes[i+1];f=true}
+  }
+  return f?{x:bx,y:by,s:true}:{x:x,y:y,s:false}
+}
+function drawOv(){
+  ov.textContent='';
+  if(!pts.length)return;
+  var sp=pts.map(function(p){return[V.tx+V.s*p.x,V.ty+V.s*p.y]});
+  if(sp.length===2)ov.appendChild(mk('line',{x1:sp[0][0],y1:sp[0][1],x2:sp[1][0],y2:sp[1][1],stroke:'#7c3aed','stroke-width':2.5,'stroke-dasharray':'6 4'}));
+  sp.forEach(function(q,i){ov.appendChild(mk('circle',{cx:q[0],cy:q[1],r:6,fill:pts[i].s?'#7c3aed':'#fff',stroke:'#7c3aed','stroke-width':2.5}))})
+}
+function showMea(){
+  if(pts.length<2){card('قياس',[['النقطة الأولى',pts[0].s?'ملتقطة من عقدة':'حرّة'],['التالي','اضغط النقطة الثانية']]);return}
+  var dx=(pts[1].x-pts[0].x)*CM,dy=(pts[1].y-pts[0].y)*CM;
+  card('قياس',[['المسافة',f2(Math.hypot(dx,dy))+' سم'],['الأفقي',f2(Math.abs(dx))+' سم'],['العمودي',f2(Math.abs(dy))+' سم'],['الزاوية',fmt(Math.abs(Math.atan2(-dy,dx)*180/Math.PI))+'°']])
+}
+function setMode(m){
+  mode=m;$('mea').classList.toggle('on',m==='mea');
+  pts=[];drawOv();clearSel();hideCard();
+  if(D)msg(m==='mea'?'القياس: اضغط نقطتين':D.name+(D.pages.length>1?' — صفحة '+(cur+1):''))
+}
+function onTap(cx,cy){
+  if(!D)return;
+  var r=stage.getBoundingClientRect(),x=(cx-r.left-V.tx)/V.s,y=(cy-r.top-V.ty)/V.s;
+  if(mode==='mea'){
+    if(pts.length>=2)pts=[];
+    pts.push(snap(x,y));drawOv();showMea()
+  }else{
+    var el=pick(cx,cy);
+    if(el)select(el);else{clearSel();hideCard()}
+  }
+}
+
+/* ---------- gestures ---------- */
+var ptr={},last=null,tap={ok:false};
+stage.addEventListener('pointerdown',function(e){
+  if(e.target.closest&&e.target.closest('#selcard,#pager,.cta,.ghost')){tap={ok:false};return}
+  stage.setPointerCapture(e.pointerId);ptr[e.pointerId]={x:e.clientX,y:e.clientY};last=null;
+  tap=Object.keys(ptr).length===1?{ok:true,x:e.clientX,y:e.clientY}:{ok:false}});
+function up(e){delete ptr[e.pointerId];last=null}
+stage.addEventListener('pointerup',function(e){up(e);if(tap.ok){tap.ok=false;onTap(e.clientX,e.clientY)}});
+stage.addEventListener('pointercancel',function(e){up(e);tap.ok=false});
+stage.addEventListener('pointermove',function(e){
+  var p=ptr[e.pointerId];
+  if(p&&tap.ok&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap.ok=false;
+  if(!p||!D)return;var ids=Object.keys(ptr);
+  if(ids.length===1){V.tx+=e.clientX-p.x;V.ty+=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;apply()}
+  else if(ids.length>=2){
+    p.x=e.clientX;p.y=e.clientY;var a=ptr[ids[0]],b=ptr[ids[1]],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,r=stage.getBoundingClientRect();
+    if(last){zoomAt(d/last.d,mx-r.left,my-r.top);V.tx+=mx-last.mx;V.ty+=my-last.my;apply()}
+    last={d:d,mx:mx,my:my}}
+});
+stage.addEventListener('wheel',function(e){if(!D)return;e.preventDefault();var r=stage.getBoundingClientRect();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);apply()},{passive:false});
+window.addEventListener('resize',function(){var w=stage.clientWidth,h=stage.clientHeight;if(D&&lw){V.tx+=(w-lw)/2;V.ty+=(h-lh)/2;apply()}lw=w;lh=h});
+
+/* ---------- export ---------- */
+var NL=String.fromCharCode(10);
+function save(n,data){
+  var blob=data instanceof Blob?data:new Blob([data]);
+  n=n.replace(/[\\\/:*?"<>|]/g,'_');
+  var C=window.Capacitor,P=C&&C.Plugins;
+  if(C&&C.isNativePlatform&&C.isNativePlatform()&&P&&P.Filesystem&&P.Share){
+    var r=new FileReader();
+    r.onload=function(){
+      P.Filesystem.writeFile({path:n,data:String(r.result).split(',')[1],directory:'CACHE'})
+        .then(function(res){return P.Share.share({title:n,url:res.uri,dialogTitle:'حفظ أو مشاركة'})})
+        .catch(function(e){var m=String((e&&e.message)||e);if(!/cancel/i.test(m))msg('تعذّر الحفظ: '+m)})
+    };
+    r.onerror=function(){msg('تعذّر تجهيز الملف')};
+    r.readAsDataURL(blob);return}
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
+    try{var fl=new File([blob],n,{type:blob.type||'application/octet-stream'});
+      if(navigator.canShare&&navigator.canShare({files:[fl]})){navigator.share({files:[fl],title:n}).catch(function(){});return}}catch(e){}
+  }
+  var a=document.createElement('a'),u=URL.createObjectURL(blob);
+  a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(u)},4000)
+}
+function region(){
+  var pg=D.pages[cur];
+  if(!pg.bb)return{x:0,y:0,w:pg.w,h:pg.h};
+  var m=Math.max(pg.bb.w,pg.bb.h)*0.03;
+  return{x:pg.bb.x-m,y:pg.bb.y-m,w:pg.bb.w+2*m,h:pg.bb.h+2*m}
+}
+function raster(maxPx,type,cb){
+  var pg=D.pages[cur],r=region(),k=Math.min(maxPx/Math.max(r.w,r.h),12),
+      c=document.createElement('canvas');
+  c.width=Math.max(1,Math.ceil(r.w*k));c.height=Math.max(1,Math.ceil(r.h*k));
+  var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  var im=new Image(),u=URL.createObjectURL(new Blob([XH+pg.svg],{type:'image/svg+xml'}));
+  im.onload=function(){
+    g.drawImage(im,r.x,r.y,r.w,r.h,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    c.toBlob(function(b){cb(b,c.width,c.height,r)},type,0.93)
+  };
+  im.onerror=function(){URL.revokeObjectURL(u);msg('تعذّر تجهيز الصورة')};
+  im.src=u
+}
+function expPng(){if(!D)return;raster(4096,'image/png',function(b){if(b)save(D.name+'.png',b)})}
+function expSvg(){if(!D)return;save(D.name+(D.pages.length>1?'-'+(cur+1):'')+'.svg',new Blob([XH+D.pages[cur].svg],{type:'image/svg+xml'}))}
+function enc(s){var u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
+function expPdf(){
+  if(!D)return;
+  raster(4096,'image/jpeg',function(b,pw,ph,r){
+    if(!b)return;
+    b.arrayBuffer().then(function(ab){
+      var jpg=new Uint8Array(ab),W=r.w,H=r.h,f=Math.min(1,14400/Math.max(W,H));W*=f;H*=f;
+      var parts=[],len=0,off=[];
+      function add(x){var u=typeof x==='string'?enc(x):x;parts.push(u);len+=u.length}
+      function obj(n,dict,stream){off[n]=len;add(n+' 0 obj'+NL+dict);if(stream){add(NL+'stream'+NL);add(stream);add(NL+'endstream')}add(NL+'endobj'+NL)}
+      add('%PDF-1.4'+NL);
+      obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+      obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+      obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W.toFixed(2)+' '+H.toFixed(2)+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+      var c='q '+W.toFixed(2)+' 0 0 '+H.toFixed(2)+' 0 0 cm /Im0 Do Q';
+      obj(4,'<< /Length '+c.length+' >>',c);
+      obj(5,'<< /Type /XObject /Subtype /Image /Width '+pw+' /Height '+ph+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>',jpg);
+      var x=len;add('xref'+NL+'0 6'+NL+'0000000000 65535 f '+NL);
+      for(var i=1;i<6;i++)add(('0000000000'+off[i]).slice(-10)+' 00000 n '+NL);
+      add('trailer'+NL+'<< /Size 6 /Root 1 0 R >>'+NL+'startxref'+NL+x+NL+'%%EOF');
+      save(D.name+'.pdf',new Blob(parts,{type:'application/pdf'}))
+    })
+  })
+}
+
+/* ---------- details ---------- */
+function openSheet(){
+  var b=$('sbody');b.textContent='';
+  function row(k,v){var r=document.createElement('div');r.className='row';var s=document.createElement('span');s.textContent=k;var e=document.createElement('b');e.textContent=v;r.appendChild(s);r.appendChild(e);b.appendChild(r)}
+  row('رقم الإصدار',String(APP_VERSION||'—'));row('فحص التحديثات',updSt);
+  if(D){
+    var pg=D.pages[cur];
+    row('الملف',D.name);row('عدد الصفحات',String(D.pages.length));
+    row('حجم الصفحة',fmt(pg.w*CM)+' × '+fmt(pg.h*CM)+' سم');
+    row('أبعاد الرسمة',pg.bb?fmt(pg.bb.w*CM)+' × '+fmt(pg.bb.h*CM)+' سم':'غير متاحة');
+    row('عدد المسارات',String((pg.svg.match(/<(?:svg:)?path\b/g)||[]).length));
+    row('عدد الصور المضمّنة',String((pg.svg.match(/<(?:svg:)?image\b/g)||[]).length));
+    row('عدد النصوص',String((pg.svg.match(/<(?:svg:)?text\b/g)||[]).length));
+  }else row('لا يوجد ملف مفتوح','');
+  $('sheet').hidden=false
+}
+
+/* ---------- UI wiring ---------- */
+$('f').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){openBuffer(r.result,f.name)};r.readAsArrayBuffer(f);e.target.value=''};
+$('fit').onclick=fit;
+$('mea').onclick=function(){if(D)setMode(mode==='mea'?'sel':'mea')};
+$('exp').onclick=function(){$('pop').hidden=!$('pop').hidden};
+[['png',expPng],['pdf',expPdf],['svg',expSvg]].forEach(function(x){$(x[0]).onclick=function(){$('pop').hidden=true;x[1]()}});
+$('det').onclick=openSheet;
+$('sclose').onclick=function(){$('sheet').hidden=true};
+$('sheet').addEventListener('click',function(e){if(e.target===this)this.hidden=true});
+$('no').onclick=function(){$('dlg').hidden=true};
+$('prev').onclick=function(){if(D&&cur>0){cur--;render()}};
+$('next').onclick=function(){if(D&&cur<D.pages.length-1){cur++;render()}};
+$('demo').onclick=function(){
+  var s='<svg:svg version="1.1" xmlns:svg="http://www.w3.org/2000/svg" width="8.2639in" height="11.6944in" viewBox="0 0 595.0000 842.0000"><svg:path d="M150,200 L330,170 C400,190 430,260 420,330 L405,640 L170,660 C150,560 130,480 140,380 Z" style="stroke-width: 1.5; stroke: #1b1918; fill: #fde68a"/><svg:path d="M280,260 L280,560" style="stroke-width: 1; stroke: #7c3aed; fill: none"/><svg:path d="M280,560 L272,544 L288,544 Z" style="stroke-width: 1; stroke: #7c3aed; fill: #7c3aed"/></svg:svg>';
+  var p=norm(s);if(p)show([p],'نموذج.cdr')
+};
+
+/* ---------- native (Android) ---------- */
+function nameOf(u){try{var s=decodeURIComponent(u.split('?')[0]).split('/').pop();return /\.[A-Za-z0-9]{1,5}$/.test(s)?s:'ملف مستلم.cdr'}catch(e){return 'ملف مستلم.cdr'}}
+function openUrl(u){
+  var C=window.Capacitor,P=C.Plugins,nm=nameOf(u);
+  busy(true);
+  fetch(C.convertFileSrc(u)).then(function(r){if(!r.ok)throw new Error('http');return r.arrayBuffer()})
+    .catch(function(){return P.Filesystem.readFile({path:u}).then(function(r){var b=atob(r.data),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer})})
+    .then(function(buf){busy(false);openBuffer(buf,nm)})
+    .catch(function(){busy(false);msg('تعذّر فتح الملف المستلم')})
+}
+var updSt='لم يبدأ',APP_VERSION=parseInt('__BUILD__',10)||0,UPDATE_URL='https://raw.githubusercontent.com/__OWNER__/app-updates/main/cdr.json';
+function checkUpdate(){
+  var C=window.Capacitor;
+  if(!(C&&C.isNativePlatform&&C.isNativePlatform()))return;
+  if(UPDATE_URL.indexOf('__OWN'+'ER__')>=0||!APP_VERSION){updSt=APP_VERSION?'غير مفعّل':'نسخة غير مرقّمة';return}
+  updSt='جارٍ الفحص...';
+  fetch(UPDATE_URL,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+    if(!j){updSt='تعذّر قراءة ملف التحديث';return}
+    if(!(j.latest>APP_VERSION)){updSt='لا يوجد تحديث (آخر إصدار '+j.latest+')';return}
+    updSt='يوجد تحديث '+j.latest;
+    $('updn').textContent=String(j.notes||'يتوفر إصدار أحدث من التطبيق.');
+    $('updno').hidden=!!j.force;
+    $('updgo').onclick=function(){if(/^https:\/\//.test(j.url||''))window.location.href=j.url;if(!j.force)$('upd').hidden=true};
+    $('updno').onclick=function(){$('upd').hidden=true};
+    $('upd').hidden=false
+  }).catch(function(){updSt='فشل الاتصال'})
+}
+window.addEventListener('load',function(){setTimeout(checkUpdate,1500)});
+var nativeInit=false;
+function initNative(){
+  var C=window.Capacitor;
+  if(nativeInit||!C||!C.isNativePlatform||!C.isNativePlatform()||!C.Plugins||!C.Plugins.App)return;
+  nativeInit=true;
+  C.Plugins.App.addListener('backButton',function(){
+    if(!$('upd').hidden&&!$('updno').hidden){$('upd').hidden=true;return}
+    if(!$('upd').hidden)return;
+    if(!$('dlg').hidden){$('dlg').hidden=true;return}
+    if(!$('sheet').hidden){$('sheet').hidden=true;return}
+    if(!$('pop').hidden){$('pop').hidden=true;return}
+    $('dlg').hidden=false});
+  $('yes').onclick=function(){C.Plugins.App.exitApp()};
+  C.Plugins.App.addListener('appUrlOpen',function(e){if(e&&e.url)openUrl(e.url)});
+  C.Plugins.App.getLaunchUrl().then(function(r){if(r&&r.url)openUrl(r.url)}).catch(function(){});
+}
+initNative();window.addEventListener('load',initNative);
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body>
+</html>
